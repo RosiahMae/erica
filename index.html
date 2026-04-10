@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>lacy.k - Aesthetic Verification</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        lacy: {
+                            pink: '#ff7eb3',
+                            purple: '#8c52ff',
+                            dark: '#0f0c1b',
+                            glass: 'rgba(255, 255, 255, 0.03)',
+                            border: 'rgba(255, 255, 255, 0.08)'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"Space Grotesk"', 'monospace'],
+                    },
+                    animation: {
+                        'blob': 'blob 10s infinite',
+                        'fade-in-up': 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap');
+        
+        body {
+            background-color: #050505;
+            color: #fafafa;
+            margin: 0;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* The Premium Glass Effect */
+        .glass-panel {
+            background: rgba(20, 18, 24, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .glass-input:focus-within {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 126, 179, 0.4);
+            box-shadow: 0 0 20px rgba(255, 126, 179, 0.1);
+        }
+
+        /* Magical Gradient Text */
+        .text-gradient {
+            background: linear-gradient(135deg, #ff7eb3 0%, #8c52ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .bg-gradient-magic {
+            background: linear-gradient(135deg, #ff7eb3 0%, #8c52ff 100%);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Native Inline Icons (Prevents React DOM conflicts) ---
+        const Icon = ({ name, className }) => {
+            const icons = {
+                'sparkles': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>,
+                'alert-circle': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>,
+                'flower': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V12m0 0a4.5 4.5 0 1 0 4.5 4.5M12 12a4.5 4.5 0 1 1-4.5 4.5M12 12v9"/></svg>,
+                'clipboard': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>,
+                'loader': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" x2="12" y1="2" y2="6"/><line x1="12" x2="12" y1="18" y2="22"/><line x1="4.93" x2="7.76" y1="4.93" y2="7.76"/><line x1="16.24" x2="19.07" y1="16.24" y2="19.07"/><line x1="2" x2="6" y1="12" y2="12"/><line x1="18" x2="22" y1="12" y2="12"/><line x1="4.93" x2="7.76" y1="19.07" y2="16.24"/><line x1="16.24" x2="19.07" y1="7.76" y2="4.93"/></svg>,
+                'arrow-right': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" x2="19" y1="12" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+                'inbox': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>,
+                'copy': <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            };
+            return icons[name] || null;
+        };
+
+        // --- Aesthetic Background Component ---
+        const AuraBackground = () => (
+            <div className="fixed inset-0 z-[-1] overflow-hidden pointer-events-none bg-[#0a0a0c]">
+                <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-lacy-purple/20 mix-blend-screen filter blur-[100px] animate-blob"></div>
+                <div className="absolute top-[20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-lacy-pink/10 mix-blend-screen filter blur-[120px] animate-blob" style={{animationDelay: '2s'}}></div>
+                <div className="absolute bottom-[-20%] left-[20%] w-[50%] h-[50%] rounded-full bg-lacy-purple/10 mix-blend-screen filter blur-[100px] animate-blob" style={{animationDelay: '4s'}}></div>
+            </div>
+        );
+
+        // --- Toast Component ---
+        const Toast = ({ message, type = 'success', onClose }) => {
+            useEffect(() => {
+                const timer = setTimeout(onClose, 3500);
+                return () => clearTimeout(timer);
+            }, [onClose]);
+
+            const isError = type === 'error';
+
+            return (
+                <div className="fixed bottom-10 left-1/2 transform -translate-x-1/2 z-50 animate-fade-in-up">
+                    <div className={`glass-panel rounded-full px-6 py-3 flex items-center gap-3 border ${isError ? 'border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.2)]' : 'border-lacy-pink/30 shadow-[0_0_20px_rgba(255,126,179,0.2)]'}`}>
+                        <Icon name={isError ? "alert-circle" : "sparkles"} className={`w-4 h-4 ${isError ? 'text-red-400' : 'text-lacy-pink'}`} />
+                        <span className="font-medium text-sm text-white whitespace-nowrap">{message}</span>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Elegant Timer Component ---
+        const Timer = ({ initialTime }) => {
+            const [timeLeft, setTimeLeft] = useState(initialTime);
+
+            useEffect(() => {
+                if (!timeLeft) return;
+                
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        let { days, hours, minutes, seconds } = prev;
+                        seconds--;
+                        if (seconds < 0) { seconds = 59; minutes--; }
+                        if (minutes < 0) { minutes = 59; hours--; }
+                        if (hours < 0) { hours = 23; days--; }
+                        
+                        // If timer hits zero
+                        if (days < 0) {
+                            clearInterval(timer);
+                            return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+                        }
+                        
+                        return { days, hours, minutes, seconds };
+                    });
+                }, 1000);
+                
+                return () => clearInterval(timer);
+            }, [timeLeft]);
+
+            if (!timeLeft || (timeLeft.days === 0 && timeLeft.hours === 0 && timeLeft.minutes === 0)) return null;
+
+            return (
+                <div className="flex items-center justify-center gap-4 mb-8 opacity-0" style={{animation: 'fadeInUp 0.6s forwards 0.3s'}}>
+                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-white/10"></div>
+                    <div className="glass-panel px-5 py-2 rounded-full flex items-center gap-3">
+                        <div className="w-2 h-2 rounded-full bg-lacy-pink animate-pulse"></div>
+                        <span className="text-xs text-zinc-400 uppercase tracking-widest font-semibold">Access Expires In</span>
+                        <span className="font-mono text-white text-sm">
+                            {timeLeft.days}d {timeLeft.hours}h {timeLeft.minutes}m {timeLeft.seconds}s
+                        </span>
+                    </div>
+                    <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-white/10"></div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [email, setEmail] = useState('');
+            const [isActive, setIsActive] = useState(false);
+            const [isLoading, setIsLoading] = useState(false);
+            const [emails, setEmails] = useState([]);
+            const [remainingTime, setRemainingTime] = useState(null);
+            
+            const [toast, setToast] = useState(null);
+            const [toastType, setToastType] = useState('success');
+
+            const showToast = (message, type = 'success') => {
+                setToast(message);
+                setToastType(type);
+            }
+
+            const handleSearch = async (e) => {
+                e?.preventDefault();
+                if (!email) return;
+
+                setIsLoading(true);
+                setIsActive(false);
+                setEmails([]);
+                setRemainingTime(null);
+
+                try {
+                    // This will hit your XAMPP server when run locally
+                    const API_URL = `http://localhost/erica/api_fetch_emails.php?email=${encodeURIComponent(email)}`;
+                    
+                    const response = await fetch(API_URL);
+                    const data = await response.json();
+
+                    if (data.success) {
+                        setEmails(data.emails);
+                        setRemainingTime(data.remaining_time);
+                        setIsActive(true);
+                    } else {
+                        showToast(data.message || 'Access denied or email not found.', 'error');
+                    }
+                } catch (err) {
+                    console.warn("Local API unreachable. Falling back to Demo Mode for previewing.", err);
+                    
+                    // Fallback Demo Data (Prevents the app from breaking in the web preview sandbox)
+                    setTimeout(() => {
+                        setEmails([
+                            {
+                                id: 1,
+                                sender: "SHEIN",
+                                subject: "Please Verify Your Email Address",
+                                date: new Date(Date.now() - 1000 * 60 * 2).toISOString().replace('T', ' ').slice(0, 19), 
+                                otp: "847291",
+                                snippet: "Dear Customer, Please use this verification code to secure your new account..."
+                            },
+                            {
+                                id: 2,
+                                sender: "SHEIN",
+                                subject: "Order Confirmation #SH992810",
+                                date: new Date(Date.now() - 1000 * 60 * 60 * 1).toISOString().replace('T', ' ').slice(0, 19), 
+                                otp: null,
+                                snippet: "Thank you for your purchase! Your aesthetic haul is being processed..."
+                            }
+                        ]);
+                        setRemainingTime({ days: 3, hours: 21, minutes: 45, seconds: 12 });
+                        setIsActive(true);
+                        showToast('Showing Demo Data (API unreachable)', 'success');
+                        setIsLoading(false);
+                    }, 800);
+                    return;
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            const pasteFromClipboard = async () => {
+                try {
+                    const text = await navigator.clipboard.readText();
+                    setEmail(text);
+                } catch (err) {
+                    setEmail('test@lacy.k'); // Fallback to our dummy data for easy testing
+                }
+            };
+
+const copyOtp = async (otp, emailId) => {
+                // 1. Copy to clipboard
+                navigator.clipboard.writeText(otp).catch(() => {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = otp;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    textarea.remove();
+                });
+                showToast('Magic code claimed & copied! ✨', 'success');
+
+                // 2. Update local state immediately so it turns gray
+                setEmails(prevEmails => 
+                    prevEmails.map(email => 
+                        email.id === emailId ? { ...email, is_claimed: 1 } : email
+                    )
+                );
+
+                // 3. Ping the server to save this in the database forever
+                try {
+                    await fetch(`http://localhost/erica/api_claim_otp.php?id=${emailId}`);
+                } catch (e) {
+                    console.error("Failed to update claim status");
+                }
+            };
+
+            const formatTime = (dateString) => {
+                if(!dateString) return '';
+                // Parse MySQL datetime string to JS Date object
+                const date = new Date(dateString.replace(' ', 'T'));
+                return date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            };
+
+            return (
+                <div className="min-h-screen relative font-sans flex flex-col selection:bg-lacy-pink/30">
+                    <AuraBackground />
+                    
+                    {toast && <Toast message={toast} type={toastType} onClose={() => setToast(null)} />}
+
+                    <main className="flex-1 w-full max-w-3xl mx-auto px-6 pt-20 pb-12 flex flex-col">
+                        
+                        {/* Elegant Header */}
+                        <header className="text-center mb-12 animate-fade-in-up">
+                            <div className="inline-flex items-center justify-center p-3 glass-panel rounded-2xl mb-6 shadow-[0_0_30px_rgba(255,126,179,0.15)]">
+                                <Icon name="flower" className="w-8 h-8 text-lacy-pink" />
+                            </div>
+                            <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-3">
+                                <span className="text-gradient">lacy.k</span> portal
+                            </h1>
+                            <p className="text-zinc-400 text-sm md:text-base max-w-md mx-auto">
+                                Enter your assigned email to instantly fetch your verification codes. Secure, fast, and aesthetic.
+                            </p>
+                        </header>
+
+                        {/* Search Bar - Glassmorphic */}
+                        <div className="w-full max-w-xl mx-auto mb-10 animate-fade-in-up" style={{animationDelay: '0.1s'}}>
+                            <form onSubmit={handleSearch} className="glass-panel p-2 rounded-[2rem] flex items-center glass-input relative z-10">
+                                <button 
+                                    type="button" 
+                                    onClick={pasteFromClipboard}
+                                    className="p-3 text-zinc-400 hover:text-white transition-colors"
+                                    title="Paste from clipboard"
+                                >
+                                    <Icon name="clipboard" className="w-5 h-5" />
+                                </button>
+                                
+                                <input 
+                                    type="email" 
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="your.email@example.com"
+                                    className="flex-1 bg-transparent border-none outline-none text-white px-2 text-base placeholder:text-zinc-600 font-medium"
+                                />
+                                
+                                <button 
+                                    type="submit"
+                                    disabled={isLoading || !email}
+                                    className="bg-white text-black px-6 py-3 rounded-full font-semibold hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:hover:scale-100 flex items-center gap-2"
+                                >
+                                    {isLoading ? (
+                                        <Icon name="loader" className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        <>Fetch <Icon name="arrow-right" className="w-4 h-4" /></>
+                                    )}
+                                </button>
+                            </form>
+                        </div>
+
+                        {/* Results Area */}
+                        {isActive && (
+                            <div className="w-full flex-1">
+                                {remainingTime && <Timer initialTime={remainingTime} />}
+
+                                <div className="space-y-4">
+                                    {emails.length === 0 ? (
+                                        <div className="text-center py-10 opacity-0" style={{animation: 'fadeInUp 0.6s forwards 0.4s'}}>
+                                            <Icon name="inbox" className="w-12 h-12 mx-auto text-zinc-600 mb-4" />
+                                            <p className="text-zinc-400">No emails found for this address yet.</p>
+                                        </div>
+                                    ) : (
+                                        emails.map((item, index) => (
+                                            <div 
+                                                key={item.id} 
+                                                className="glass-panel rounded-2xl p-5 md:p-6 transition-all hover:bg-white/[0.04] opacity-0"
+                                                style={{animation: `fadeInUp 0.6s forwards ${0.4 + (index * 0.1)}s`}}
+                                            >
+                                                <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                                                    
+                                                    <div className="flex-1">
+                                                        <div className="flex items-center gap-3 mb-2">
+                                                            <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center border border-white/10">
+                                                                <span className="text-white text-xs font-bold">{item.sender[0]}</span>
+                                                            </div>
+                                                            <span className="font-semibold text-white/90">{item.sender}</span>
+                                                            <span className="text-xs text-zinc-500">• {formatTime(item.date)}</span>
+                                                        </div>
+                                                        <h3 className="text-lg font-medium text-white mb-2">{item.subject}</h3>
+                                                        <p className="text-sm text-zinc-400 line-clamp-2">{item.snippet}</p>
+                                                    </div>
+
+                                                    {/* The Aesthetic OTP Button */}
+                                                    {/* The Claimable OTP Button */}
+                                                    {item.otp && (
+                                                        <div className="mt-2 md:mt-0 flex-shrink-0">
+                                                            {item.is_claimed ? (
+                                                                <div className="bg-white/5 px-5 py-3 rounded-xl border border-white/10 flex items-center justify-center gap-3 opacity-50 cursor-not-allowed">
+                                                                    <span className="text-xs font-medium text-zinc-500">USED</span>
+                                                                    <span className="font-mono text-xl font-bold text-zinc-500 line-through tracking-widest">{item.otp}</span>
+                                                                    <Icon name="alert-circle" className="w-4 h-4 text-zinc-500" />
+                                                                </div>
+                                                            ) : (
+                                                                <button 
+                                                                    onClick={() => copyOtp(item.otp, item.id)}
+                                                                    className="w-full md:w-auto bg-gradient-magic p-[1px] rounded-xl group overflow-hidden relative shadow-[0_0_15px_rgba(255,126,179,0.3)]"
+                                                                >
+                                                                    <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                                                                    <div className="bg-[#1a1525] px-5 py-3 rounded-xl flex items-center justify-center gap-3 relative z-10 transition-colors group-hover:bg-transparent">
+                                                                        <span className="text-xs font-medium text-zinc-300">CLAIM</span>
+                                                                        <span className="font-mono text-xl font-bold text-white tracking-widest">{item.otp}</span>
+                                                                        <Icon name="copy" className="w-4 h-4 text-lacy-pink" />
+                                                                    </div>
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="py-6 text-center text-xs text-zinc-600 font-medium">
+                        <p>an original concept by lacy.k &copy; 2024</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
